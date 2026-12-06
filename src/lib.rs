@@ -341,7 +341,7 @@ impl YoutubeDownloader {
             .collect();
 
         let want_ext = dl_format.to_lowercase();
-        let sub_path = candidates
+        let picked = candidates
             .iter()
             .find(|p| {
                 p.extension()
@@ -349,12 +349,35 @@ impl YoutubeDownloader {
                     .map_or(false, |e| e.eq_ignore_ascii_case(&want_ext))
             })
             .cloned()
-            .or_else(|| candidates.into_iter().next())
-            .ok_or_else(|| {
-                YtdlError::CliDiscovery(
+            .or_else(|| candidates.into_iter().next());
+
+        let sub_path = match picked {
+            Some(p) => p,
+            None => {
+                // yt-dlp wrote nothing new. Usually that's because the file is
+                // already on disk (yt-dlp skips files that exist) — report that
+                // clearly instead of "no subtitle file".
+                let final_ext = if want_txt { "txt" } else { want_ext.as_str() };
+                if let Some(existing) = before.iter().find(|p| {
+                    p.file_name()
+                        .and_then(|n| n.to_str())
+                        .map_or(false, |n| n.contains(&lang_marker))
+                        && p.extension()
+                            .and_then(|e| e.to_str())
+                            .map_or(false, |e| e.eq_ignore_ascii_case(final_ext))
+                }) {
+                    let name = existing
+                        .file_name()
+                        .and_then(|n| n.to_str())
+                        .unwrap_or_default()
+                        .to_string();
+                    return Err(YtdlError::AlreadyOnDisk(name));
+                }
+                return Err(YtdlError::CliDiscovery(
                     "yt-dlp produced no subtitle file (none available for this language/format)".to_string(),
-                )
-            })?;
+                ));
+            }
+        };
 
         if want_txt {
             let content = std::fs::read_to_string(&sub_path)?;
@@ -791,6 +814,8 @@ pub enum YtdlError {
     CliSpawn(String),
     #[error("expected output missing at {0:?}")]
     MissingOutput(PathBuf),
+    #[error("file already on disk: {0}")]
+    AlreadyOnDisk(String),
 }
 
 fn format_quality_ytdlp(f: &YtdlpFormat) -> String {

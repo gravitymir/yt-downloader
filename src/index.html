@@ -542,6 +542,8 @@
                             langSel.appendChild(opt);
                         }
                         langSel.disabled = false; subsDl.disabled = false;
+                        // Reveal format picker + download button only now that the list loaded.
+                        fmtSel.style.display = ""; subsDl.style.display = "";
                         setSubStatus(tracks.length + " дорожек доступно", "muted");
                     } catch (err) {
                         langSel.innerHTML = '<option value="">—</option>';
@@ -564,6 +566,7 @@
                         const res = await fetch("/download-subs?" + params.toString(), { headers: { "X-Requested-With": "fetch" } });
                         const data = await res.json();
                         if (data.status === "ok") { setSubStatus("Сохранено: " + (data.output || ""), "success"); loadFiles(); }
+                        else if (data.status === "exists") { setSubStatus(data.message || "Файл уже на диске.", "muted"); loadFiles(); }
                         else setSubStatus(data.message || "Не удалось скачать", "error");
                     } catch (err) {
                         setSubStatus("Ошибка: " + (err.message || err), "error");
