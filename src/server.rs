@@ -1425,6 +1425,17 @@ async fn handle_download_subtitle(
                 None,
             )
         }
+        Err(downloader::YtdlError::AlreadyOnDisk(name)) => (
+            "200 OK".to_string(),
+            json!({
+                "status": "exists",
+                "output": name,
+                "message": format!("Файл уже на диске (не перезаписываю): {}. Удалите его в downloaded/, чтобы скачать заново.", name),
+            })
+            .to_string(),
+            "application/json".to_string(),
+            None,
+        ),
         Err(e) => json_error(&format!("Subtitle download failed: {}", e)),
     }
 }
@@ -1497,7 +1508,7 @@ fn render_subtitles_panel(raw_url: &str, video_id: &str) -> String {
     let video = html_escape(raw_url);
     let vid = html_escape(video_id);
     format!(
-        r#"<div class="subs" id="subs" data-video="{video}" data-video-id="{vid}" style="display:none"><h3>📝 Субтитры / Subtitles</h3><div class="subs-controls"><select id="subs-lang" disabled><option value="">Загрузка…</option></select><select id="subs-format"><option value="srt" selected>SRT</option><option value="txt">TXT (текст)</option><option value="vtt">VTT</option><option value="ttml">TTML</option><option value="srv3">SRV3</option><option value="srv2">SRV2</option><option value="srv1">SRV1</option><option value="json3">JSON3</option><option value="ass">ASS</option><option value="lrc">LRC</option></select><button type="button" id="subs-download" disabled>Скачать субтитры</button></div><div class="subs-status" id="subs-status"></div></div>"#
+        r#"<div class="subs" id="subs" data-video="{video}" data-video-id="{vid}" style="display:none"><h3>📝 Субтитры / Subtitles</h3><div class="subs-controls"><select id="subs-lang" disabled><option value="">Загрузка…</option></select><select id="subs-format" style="display:none"><option value="srt" selected>SRT</option><option value="txt">TXT (текст)</option><option value="vtt">VTT</option><option value="ttml">TTML</option><option value="srv3">SRV3</option><option value="srv2">SRV2</option><option value="srv1">SRV1</option><option value="json3">JSON3</option><option value="ass">ASS</option><option value="lrc">LRC</option></select><button type="button" id="subs-download" disabled style="display:none">Скачать субтитры</button></div><div class="subs-status" id="subs-status"></div></div>"#
     )
 }
 
