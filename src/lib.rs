@@ -82,7 +82,7 @@ pub struct YoutubeDownloader {
 impl YoutubeDownloader {
     /// Create a downloader. Requires yt-dlp.exe in the same folder as downloader.exe or in cwd.
     pub fn new() -> Result<Self, YtdlError> {
-        let download_dir = PathBuf::from("downloaded");
+        let download_dir = download_dir_path();
         std::fs::create_dir_all(&download_dir)?;
 
         let ytdlp_path = resolve_ytdlp_exe_path()
@@ -633,6 +633,17 @@ fn resolve_app_dir() -> Option<PathBuf> {
         }
     }
     std::env::current_dir().ok()
+}
+
+/// The app's base directory: the folder that holds downloader.exe (falls back to cwd).
+/// All app data anchors here so the location never depends on how the exe is launched.
+pub fn app_dir() -> PathBuf {
+    resolve_app_dir().unwrap_or_else(|| PathBuf::from("."))
+}
+
+/// Where downloads are saved: `downloaded/` next to the executable.
+pub fn download_dir_path() -> PathBuf {
+    app_dir().join("downloaded")
 }
 
 /// Resolve yt-dlp.exe in the same folder as downloader.exe or in cwd.

@@ -533,6 +533,7 @@
                         const tracks = data.tracks || [];
                         if (!tracks.length) { langSel.innerHTML = '<option value="">Нет субтитров</option>'; setSubStatus("У этого видео нет субтитров.", "muted"); return; }
                         langSel.innerHTML = "";
+                        let originalValue = null;
                         for (const t of tracks) {
                             const opt = document.createElement("option");
                             opt.value = t.kind + ":" + t.lang;
@@ -540,8 +541,14 @@
                             const name = (t.name && t.name !== t.lang) ? " — " + t.name : "";
                             opt.textContent = t.lang + name + " (" + kindLabel + ")";
                             langSel.appendChild(opt);
+                            // The original-language track (YouTube marks it "-orig" / "(Original)").
+                            if (originalValue === null && (/-orig$/i.test(t.lang || "") || /original/i.test(t.name || ""))) {
+                                originalValue = opt.value;
+                            }
                         }
                         langSel.disabled = false; subsDl.disabled = false;
+                        // Default to the Original track when present.
+                        if (originalValue !== null) langSel.value = originalValue;
                         setSubStatus(tracks.length + " дорожек доступно", "muted");
                     } catch (err) {
                         langSel.innerHTML = '<option value="">—</option>';

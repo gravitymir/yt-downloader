@@ -6,8 +6,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use downloader::{
-    ensure_ytdlp_available, install_deno, resolve_deno_exe_path, set_cookies_file, update_ytdlp,
-    StreamInfo, YoutubeDownloader,
+    app_dir, download_dir_path, ensure_ytdlp_available, install_deno, resolve_deno_exe_path,
+    set_cookies_file, update_ytdlp, StreamInfo, YoutubeDownloader,
 };
 use once_cell::sync::Lazy;
 use rusty_ytdl::VideoInfo;
@@ -102,7 +102,7 @@ pub async fn run(port: u16) -> Result<(), Box<dyn std::error::Error + Send + Syn
     };
     let downloader = Arc::new(YoutubeDownloader::new()?);
 
-    std::fs::create_dir_all("downloaded")?;
+    std::fs::create_dir_all(download_dir_path())?;
 
     // Reflect whether the deno JS runtime is already present (the UI offers to install it).
     {
@@ -312,9 +312,8 @@ async fn handle_post_cookies(
         .filter(|l| !l.trim().is_empty() && !l.trim_start().starts_with('#'))
         .count();
 
-    let path = std::env::current_dir()
-        .unwrap_or_else(|_| PathBuf::from("."))
-        .join("cookies.txt");
+    // Anchor next to the exe so cookies live in the same place regardless of cwd.
+    let path = app_dir().join("cookies.txt");
     if let Err(e) = tokio::fs::write(&path, text.as_bytes()).await {
         return write_plain(stream, "500 Internal Server Error", &format!("save failed: {}", e)).await;
     }
@@ -642,7 +641,7 @@ async fn handle_download_status(query: Option<&str>) -> (String, String, String,
 
 /// Folder where downloads and merged files live.
 fn downloaded_dir() -> PathBuf {
-    PathBuf::from("downloaded")
+    download_dir_path()
 }
 
 /// Classify a file by extension for display in the explorer.
